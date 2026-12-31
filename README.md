@@ -7,8 +7,8 @@ A chip sound instrument with 56 presets sorted by instrument and a retro screen.
 | | Plugin | Program | |
 |---|---|---|---|
 | Windows (64 bit) | yes | yes | tested |
-| macOS 11 or newer (Apple and Intel chips) | yes | yes | built, not yet tried on a Mac |
-| Linux (64 bit, X11) | yes | no | built, not yet tried |
+| macOS 11 or newer (Apple and Intel chips) | yes | yes | tested |
+| Linux (64 bit, X11) | yes | no | tested |
 
 ## Installing it
 
