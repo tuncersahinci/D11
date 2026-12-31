@@ -48,11 +48,11 @@ class SynthView(context: Context, private val session: Session, private val onPl
         val area = RectF(cutout.left.toFloat(), cutout.top.toFloat(), (width - cutout.right).toFloat(), (height - cutout.bottom).toFloat())
         val w = area.width()
         val full = w / Synth.W
-        val narrow = w < 100 * mm
+        val narrow = area.height() > w
         val barScale = if (narrow) w / Synth.BAR_NARROW else full
         val mapHeight = if (narrow) 5 * mm else 6 * mm
         val barHeight = barScale * if (narrow) Synth.BAR_ROW * Synth.BAR_ROWS else Synth.BAR_ROW
-        val roomy = area.height() - full * Synth.FULL_H - barHeight - mapHeight > 38 * mm
+        val roomy = area.height() - full * Synth.FULL_H - barHeight - mapHeight > 28 * mm
 
         Synth.roomy(roomy)
         panel.fill(Synth.W, Synth::drawPanel)
@@ -64,7 +64,7 @@ class SynthView(context: Context, private val session: Session, private val onPl
 
         val rest = area.bottom - bar.place.bottom - mapHeight - mm
         piano.whites = (w / (9.5f * mm)).toInt().coerceIn(9, 29)
-        piano.keys.set(area.left, area.bottom - min(rest, 80 * mm), area.right, area.bottom)
+        piano.keys.set(area.left, area.bottom - min(rest, w / piano.whites * 5.7f), area.right, area.bottom)
         piano.map.set(area.left, piano.keys.top - mm - mapHeight, area.right, piano.keys.top - mm)
         val edge = Rect(0, piano.map.top.toInt(), width, height)
         if (edge != excluded) { excluded = edge; systemGestureExclusionRects = listOf(edge) }
