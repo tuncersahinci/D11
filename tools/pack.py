@@ -18,7 +18,7 @@ HOW={'Windows':'Plugin: copy the folder DD11.vst3 to C:\\Program Files\\Common F
      'Mac':'Program: put DD11 Synth.app into Applications.\n\nPlugin: copy DD11.vst3 to ~/Library/Audio/Plug-Ins/VST3 (in Finder: Go, Go to Folder), then let your music program scan for plugins again.\n\n'+XATTR,
      'Linux':'Plugin: copy the folder DD11.vst3 to ~/.vst3, then let your music program scan for plugins again. Needs X11 or XWayland.\n'}
 END='\nPlaying: click TYPE and play with the computer keyboard, - and + change the octave, Ctrl+Z takes back the last change.\n'
-LICENCES='DD11 Synth uses the VST 3 plugin interfaces by Steinberg:\n\n'+open(R+'vst3/pluginterfaces/LICENSE.txt',encoding='utf8').read()
+LICENCES=open(R+'LICENSE',encoding='utf8').read()+'\n\nDD11 Synth uses the VST 3 plugin interfaces by Steinberg:\n\n'+open(R+'vst3/pluginterfaces/LICENSE.txt',encoding='utf8').read()
 for f in ('MacOS/DD11','x86_64-win/DD11.vst3','x86_64-linux/DD11.so'): assert not any(w in get(V+f) for w in (b'/Users/',b'\\Users\\')),'a folder of this computer is written in '+f
 def pack(name,*tops):
     with zipfile.ZipFile(B+name,'w',zipfile.ZIP_DEFLATED) as z:

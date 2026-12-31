@@ -65,3 +65,7 @@ Silent and without a window, on Windows: loads the plugin like a music program d
 | `res/` | the icon, drawn by `tools/make_icon.py` |
 | `tools/pack.py` | puts the results into the shapes each system wants |
 | `vst3/` | Steinberg's VST3 interfaces, MIT licence |
+
+## Licence
+
+[MIT](LICENSE): use it, change it and pass it on, as long as the copyright notice stays with it. The VST3 interfaces in `vst3/` are by Steinberg, also under the MIT licence.
