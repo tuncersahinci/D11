@@ -12,6 +12,8 @@ A chip sound instrument with 56 presets sorted by instrument and a retro screen.
 
 ## Installing it
 
+Download the zip for your system from [Releases](https://github.com/tuncersahinci/DD11-Synth/releases) and unzip it.
+
 - **Windows:** copy `DD11.vst3` to `C:\Program Files\Common Files\VST3`. `DD11 Synth.exe` runs from anywhere.
 - **macOS:** copy `DD11.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `DD11 Synth.app` to Applications. They are not signed with an Apple developer account, so macOS blocks them when they were downloaded. To allow just these two, in Terminal:
 

@@ -13,8 +13,16 @@ def plist(kind,name,**more):
 V=B+'DD11.vst3/Contents/'; A=B+'DD11 Synth.app/Contents/'
 put(V+'x86_64-win/DD11.vst3',get(W+'DD11.dll')); put(V+'x86_64-linux/DD11.so',get(W+'l/DD11.so')); put(V+'MacOS/DD11',fat(get(W+'a/DD11'),get(W+'x/DD11'))); put(V+'Info.plist',plist('plugin','DD11')); put(V+'PkgInfo',b'BNDL????')
 put(B+'DD11 Synth.exe',get(W+'DD11.exe')); put(A+'MacOS/DD11',fat(get(W+'a/program'),get(W+'x/program'))); put(A+'Info.plist',plist('program','DD11 Synth',CFBundleIconFile='icon',NSHighResolutionCapable=True,NSPrincipalClass='NSApplication')); put(A+'Resources/icon.icns',get(R+'res/icon.icns')); put(A+'PkgInfo',b'APPL????')
+XATTR='macOS blocks downloaded programs that are not signed with an Apple developer account. To allow just these two, open Terminal and run:\n\n    xattr -cr "/Applications/DD11 Synth.app" ~/Library/Audio/Plug-Ins/VST3/DD11.vst3\n'
+HOW={'Windows':'Plugin: copy the folder DD11.vst3 to C:\\Program Files\\Common Files\\VST3, then let your music program scan for plugins again.\n\nProgram: start DD11 Synth.exe from anywhere. Windows may warn that it does not know the program, because it is not signed: More info, Run anyway.\n',
+     'Mac':'Program: put DD11 Synth.app into Applications.\n\nPlugin: copy DD11.vst3 to ~/Library/Audio/Plug-Ins/VST3 (in Finder: Go, Go to Folder), then let your music program scan for plugins again.\n\n'+XATTR,
+     'Linux':'Plugin: copy the folder DD11.vst3 to ~/.vst3, then let your music program scan for plugins again. Needs X11 or XWayland.\n'}
+END='\nPlaying: click TYPE and play with the computer keyboard, - and + change the octave, Ctrl+Z takes back the last change.\n'
+LICENCES='DD11 Synth uses the VST 3 plugin interfaces by Steinberg:\n\n'+open(R+'vst3/pluginterfaces/LICENSE.txt',encoding='utf8').read()
+for f in ('MacOS/DD11','x86_64-win/DD11.vst3','x86_64-linux/DD11.so'): assert not any(w in get(V+f) for w in (b'/Users/',b'\\Users\\')),'a folder of this computer is written in '+f
 def pack(name,*tops):
     with zipfile.ZipFile(B+name,'w',zipfile.ZIP_DEFLATED) as z:
+        for t,x in (('README.txt','DD11 Synth '+VERSION+'\n\n'+HOW[name[5:-4]]+END),('LICENCES.txt',LICENCES)): z.writestr(zipfile.ZipInfo(t,(2026,1,1,0,0,0)),x.replace('\n','\r\n') if 'Win' in name else x)
         for t in tops:
             for d,_,fs in (os.walk(B+t) if os.path.isdir(B+t) else [(B,0,[t])]):
                 for f in fs: p=os.path.join(d,f); i=zipfile.ZipInfo(os.path.relpath(p,B).replace('\\','/'),(2026,1,1,0,0,0)); i.create_system=3; i.external_attr=(0o100755 if '/MacOS/' in i.filename or f.endswith(('.exe','.so')) else 0o100644)<<16; i.compress_type=zipfile.ZIP_DEFLATED; z.writestr(i,get(p))
