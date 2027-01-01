@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {}
@@ -53,10 +53,9 @@ final class SynthController: UIViewController {
 
     private func showSettings() {
         guard presentedViewController == nil else { return }
-        let sheet = UINavigationController(rootViewController: SettingsScreen(session))
+        let sheet = UIHostingController(rootView: SettingsScreen(session) { [weak self] in self?.dismiss(animated: true) })
         sheet.modalPresentationStyle = .formSheet
         sheet.overrideUserInterfaceStyle = .dark
-        sheet.view.tintColor = UIColor(red: 1, green: 0.76, blue: 0.29, alpha: 1)
         synth.releaseAll()
         present(sheet, animated: true)
     }

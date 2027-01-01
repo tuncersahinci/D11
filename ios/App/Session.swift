@@ -1,37 +1,59 @@
 import UIKit
 
-/// Sound, MIDI and recording, for as long as the app is in front.
-final class Session {
+/// Sound, MIDI and recording, for as long as the app is in front, or longer when the player wants that.
+final class Session: ObservableObject {
+    let settings: Settings
+    let bluetooth = BluetoothPiano()
     private(set) var last: URL?
-    private(set) var devices: [MidiInput.Device] = [] { didSet {
+    @Published private(set) var devices: [MidiInput.Device] = [] { didSet {
         if devices == oldValue { return }
-        devicesChanged()
+        Synth.piano = !devices.isEmpty
+        bluetooth.hears(devices.filter(\.bluetooth).count)
         for new in devices where !oldValue.contains(new) { say("CONNECTED: \(new.name.uppercased())", for: 3) }
     } }
-    var devicesChanged: () -> Void = {}
-    private lazy var midi = MidiInput { [weak self] in self?.devices = $0 }
+    private lazy var midi = MidiInput { [weak self] in if self?.devices != $0 { self?.devices = $0 } }
     private let take = FileManager.default.temporaryDirectory.appendingPathComponent("take.pcm")
     private var message: String?
     private var stayOn: Timer?
+    private var behind: Timer?
 
     init() {
         let files = URL.applicationSupportDirectory
         try? FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         Synth.start(in: files.path, state: UserDefaults.standard.string(forKey: "state") ?? "")
+        settings = Settings()
     }
 
     func enter() {
+        behind?.invalidate()
         Synth.play()
         midi.start()
+        bluetooth.start()
         keepScreenOn()
     }
 
     func leave() {
-        if Synth.recording { finishTake() }
-        midi.stop()
-        Synth.stop()
         stayOn?.invalidate()
         UserDefaults.standard.set(Synth.state, forKey: "state")
+        if settings.background && (Synth.busy || !devices.isEmpty) { stayBehind() } else { end() }
+    }
+
+    /// Sound goes on while another app is in front, until there was nothing to hear for a while.
+    private func stayBehind() {
+        var played = Synth.played, quiet = 0
+        behind = .scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            quiet = Synth.busy || Synth.played != played ? 0 : quiet + 1
+            played = Synth.played
+            if quiet >= 20 || !Synth.playing && !Synth.busy { self?.end() }
+        }
+    }
+
+    private func end() {
+        behind?.invalidate()
+        if Synth.recording { finishTake() }
+        bluetooth.stop()
+        midi.stop()
+        Synth.stop()
     }
 
     /// Playing a connected piano doesn't touch the screen, so the screen stays on until nothing was played for a while.

@@ -2,7 +2,7 @@ import CoreMIDI
 
 /// Listens to every MIDI device that is connected, and to those plugged in later.
 final class MidiInput {
-    struct Device: Equatable { let name: String, bluetooth: Bool }
+    struct Device: Hashable { let name: String, bluetooth: Bool }
     private let changed: ([Device]) -> Void
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
@@ -24,6 +24,7 @@ final class MidiInput {
     }
 
     func start() {
+        if running { return }
         running = true
         look()
         again = .scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.look() }      // the system's word about changes can come too early, or not at all

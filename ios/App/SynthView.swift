@@ -88,7 +88,7 @@ final class SynthView: UIView {
         bar.put(area.minX + (w - CGFloat(bar.w) * s) / 2, panel.place.maxY, scale: s)
 
         let rest = area.maxY - bar.place.maxY - mapHeight - mm
-        whites = min(29, max(9, Int(w / (9.5 * mm))))
+        whites = min(36, max(7, Int(w / (session.settings.keySize.millimetres * mm))))
         let height = min(rest, w / CGFloat(whites) * 5.7)
         let keys = CGRect(x: area.minX, y: area.maxY - height, width: w, height: height)
         piano.update(keys: keys, map: CGRect(x: area.minX, y: keys.minY - mm - mapHeight, width: w, height: mapHeight), whites: whites)
@@ -101,7 +101,7 @@ final class SynthView: UIView {
         if notes[finger] == n { return }
         release(finger)
         notes[finger] = n
-        Synth.note(Int32(n), velocity: piano.velocity(n, p.y), on: true)
+        Synth.note(Int32(n), velocity: session.settings.evenTouch ? 0.8 : piano.velocity(n, p.y), on: true)
     }
 
     private func release(_ finger: UITouch) {

@@ -16,6 +16,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)note:(int)n velocity:(float)v on:(BOOL)on;
 + (void)midi:(const uint8_t *)bytes count:(int)count;
 + (void)midiOff;
+/// Real keys are connected: they get a wider range of touch.
+@property (class) BOOL piano;
+@property (class) BOOL metronome;
+@property (class) BOOL countIn;
+/// A loop, the metronome or a recording is going on, without anybody playing.
+@property (class, readonly) BOOL busy;
 + (BOOL)lit:(int)n;
 @property (class, readonly) unsigned played;
 @property (class, readonly) BOOL drums;

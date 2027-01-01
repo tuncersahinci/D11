@@ -1,64 +1,100 @@
-import CoreAudioKit
-import CoreBluetooth
-import UIKit
+import SwiftUI
 
-/// The settings: which MIDI keyboards are connected, and the way to pair one over Bluetooth. The sound stays on, to try them.
-final class SettingsScreen: UITableViewController {
-    private let session: Session
+/// The settings. The sound stays on, to try them.
+struct SettingsScreen: View {
+    @ObservedObject var session: Session
+    @ObservedObject var settings: Settings
+    @ObservedObject var bluetooth: BluetoothPiano
+    let close: () -> Void
 
-    init(_ session: Session) {
+    init(_ session: Session, close: @escaping () -> Void) {
         self.session = session
-        super.init(style: .insetGrouped)
-        title = "Settings"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
-        session.devicesChanged = { [weak self] in self?.tableView.reloadData() }
+        settings = session.settings
+        bluetooth = session.bluetooth
+        self.close = close
     }
 
-    required init?(coder: NSCoder) { fatalError("made in code") }
-
-    @objc private func close() { dismiss(animated: true) }
-
-    override func numberOfSections(in _: UITableView) -> Int { 2 }
-    override func tableView(_: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? max(1, session.devices.count) : 1 }
-    override func tableView(_: UITableView, titleForHeaderInSection section: Int) -> String? { section == 0 ? "Connected Keyboards" : "Bluetooth" }
-
-    override func tableView(_: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == 0 ? "A USB keyboard connects by itself when it is plugged in." : "Switch the keyboard on and put it in pairing mode first. MIDI keyboards are paired here, not in the Settings app."
-    }
-
-    override func tableView(_: UITableView, cellForRowAt path: IndexPath) -> UITableViewCell {
-        let cell = UITableViewCell()
-        var content = UIListContentConfiguration.valueCell()
-        if path.section == 1 {
-            content.text = "Pair a Bluetooth Keyboard"
-            content.image = UIImage(systemName: "dot.radiowaves.left.and.right")
-            cell.accessoryType = .disclosureIndicator
-        } else if session.devices.isEmpty {
-            content.text = "None"
-            content.textProperties.color = .secondaryLabel
-            cell.selectionStyle = .none
-        } else {
-            let device = session.devices[path.row]
-            content.text = device.name
-            content.secondaryText = device.bluetooth ? "Bluetooth" : nil
-            content.image = UIImage(systemName: "pianokeys")
-            cell.selectionStyle = .none
+    var body: some View {
+        NavigationStack {
+            Form {
+                keyboards
+                search
+                keys
+                rhythm
+                sound
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } }
         }
-        cell.contentConfiguration = content
-        return cell
+        .tint(Color(red: 1, green: 0.76, blue: 0.29))
+        .preferredColorScheme(.dark)
+        .onDisappear { bluetooth.stopLooking() }
     }
 
-    override func tableView(_ table: UITableView, didSelectRowAt path: IndexPath) {
-        table.deselectRow(at: path, animated: true)
-        guard path.section == 1 else { return }
-        if [.denied, .restricted].contains(CBManager.authorization) { return askForBluetooth() }
-        navigationController?.pushViewController(CABTMIDICentralViewController(), animated: true)      // Apple's own list: finds, pairs and remembers
+    private var keys: some View {
+        Section {
+            Picker("Loudness", selection: $settings.evenTouch) {
+                Text("Louder Toward the Front").tag(false)
+                Text("Always the Same").tag(true)
+            }
+            LabeledContent("Key Size") {
+                Picker("Key Size", selection: $settings.keySize) { ForEach(Settings.KeySize.allCases, id: \.self) { Text($0.name) } }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+            }
+        } header: { Text("Keys on the Screen") }
     }
 
-    private func askForBluetooth() {
-        let alert = UIAlertController(title: "Bluetooth Is Off for D11", message: "Allow it in Settings to find keyboards.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Settings", style: .default) { _ in UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) })
-        present(alert, animated: true)
+    private var rhythm: some View {
+        Section {
+            Toggle("Metronome", isOn: $settings.metronome)
+            Toggle("Count-In Before a Loop", isOn: $settings.countIn)
+        } header: { Text("Rhythm") } footer: { Text("Both follow the BPM. You hear the clicks, but they are never in a loop or a recording. A loop started with them ends on the beat.") }
+    }
+
+    private var sound: some View {
+        Section {
+            Toggle("Keep Playing in the Background", isOn: $settings.background)
+        } header: { Text("Sound") } footer: { Text("For a connected keyboard, a loop or a recording while you use another app. It stops after ten quiet minutes, to save the battery.") }
+    }
+
+    private var keyboards: some View {
+        Section {
+            if session.devices.isEmpty { Text("None").foregroundStyle(.secondary) }
+            ForEach(session.devices, id: \.self) { device in
+                HStack {
+                    Label(device.name, systemImage: "pianokeys")
+                    Spacer()
+                    if device.bluetooth { Button("Disconnect", role: .destructive) { bluetooth.forget() }.buttonStyle(.borderless) }
+                }
+            }
+        } header: { Text("Connected Keyboards") } footer: { Text("A USB keyboard connects by itself when it is plugged in.") }
+    }
+
+    private var search: some View {
+        Section {
+            if bluetooth.refused {
+                Button("Allow Bluetooth in Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
+            } else if bluetooth.state == .looking {
+                HStack { Text("Looking…").foregroundStyle(.secondary); Spacer(); ProgressView() }
+            } else {
+                Button { bluetooth.look() } label: { Label("Find a Bluetooth Keyboard", systemImage: "dot.radiowaves.left.and.right") }
+            }
+            ForEach(bluetooth.found) { piano in
+                Button { bluetooth.connect(piano.id) } label: {
+                    HStack { Text(piano.name); Spacer(); if bluetooth.state == .connecting(piano.id) { ProgressView() } else { Text("Connect").foregroundStyle(.secondary) } }
+                }
+                .disabled(isConnecting)
+            }
+        } header: { Text("Bluetooth") } footer: { Text(hint) }
+    }
+
+    private var isConnecting: Bool { if case .connecting = bluetooth.state { return true } else { return false } }
+
+    private var hint: String {
+        if case .failed(let why) = bluetooth.state { return why }
+        if bluetooth.off { return "Bluetooth is switched off." }
+        return "Switch the keyboard's Bluetooth on, and make sure no other app or phone is connected to it. It needs no pairing in the Settings app, and next time it connects by itself."
     }
 }

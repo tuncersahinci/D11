@@ -6,7 +6,8 @@ The engine, presets and screen of `../src`, unchanged, and what they share with 
 
 It plays like the [Android app](../android/README.md): touch keys, MIDI keyboards, ARP, BPM, LOOP and REC. What is different:
 
-- **Bluetooth MIDI keyboards:** tap the gear, then Pair a Bluetooth Keyboard. The same screen lists what is connected. USB keyboards connect by themselves.
+- **Bluetooth MIDI keyboards:** tap the gear, then Find a Bluetooth Keyboard. Next time it connects by itself. The same screen lists what is connected. USB keyboards connect by themselves.
+- **Also behind the gear:** the size of the keys, whether they are louder toward the front or always the same, a metronome, four clicks before a loop, and sound that goes on while another app is in front. The clicks are never in a loop or a recording.
 - **REC** saves an .m4a that the Files app shows under On My iPad, D11; tap the message to share it.
 - **LOOP:** tap, play, tap END LOOP, and it repeats while you play along. ADD MORE records on top until DONE. CLEAR throws it away.
 - It also sounds with the silent switch on, and along with music from other apps.
@@ -26,7 +27,8 @@ Then open `D11.xcodeproj` and run it. `bash ../mobile/test.sh` checks the sound 
 | | |
 |---|---|
 | `App/Synth.mm` | sound out (AVAudioEngine) and the bridge to Swift |
-| `App/Session.swift` | sound, MIDI and recording while the app is in front |
+| `App/Session.swift` | sound, MIDI and recording while the app is in front, or longer if the player wants that |
 | `App/SynthView.swift`, `App/Piano.swift` | layout, touch, the keys |
-| `App/MidiInput.swift`, `App/SettingsScreen.swift` | MIDI keyboards, and the settings with the screen to pair them |
+| `App/MidiInput.swift`, `App/BluetoothPiano.swift` | every connected MIDI keyboard; finding one on Bluetooth and keeping it |
+| `App/Settings.swift`, `App/SettingsScreen.swift` | what the player has chosen, and the screen for it |
 | `App/Takes.swift` | recordings |

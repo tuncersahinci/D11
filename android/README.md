@@ -28,7 +28,7 @@ The debug build brings a fake MIDI piano and fake fingers to test with, see `app
 
 | | |
 |---|---|
-| `../mobile/rig.h` | everything between keys and samples; `arp.h`, `looper.h`, `midi.h`, `recorder.h` are its parts |
+| `../mobile/rig.h` | everything between keys and samples; `arp.h`, `looper.h`, `metronome.h`, `midi.h`, `recorder.h` are its parts |
 | `../mobile/panel.h` | the original screen without its piano, and the extra row of controls |
 | `cpp/app.cpp` | sound out (Oboe) and the bridge to Kotlin |
 | `MidiInput.kt`, `BluetoothPiano.kt` | every connected MIDI device; finding one on Bluetooth and keeping it |

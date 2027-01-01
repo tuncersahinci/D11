@@ -48,7 +48,7 @@ public:
         place(w); Pixels p{out, w, h}; p.rect(0, 0, w, h, p.BACK);
         static const char* const MODE[] = {"ARP OFF", "ARP UP", "ARP DOWN", "ARP BOTH", "ARP RAND", "ARP CHIP"};
         int m = S.drums() ? Arp::OFF : S.arp.mode.load(); p.button(arp.x, arp.y, arp.w, H, MODE[m], p.WHITE, m ? p.YELLOW : 0);
-        p.button(bpm.x, bpm.y, bpm.w, H, std::to_string(S.arp.bpm) + " BPM", p.WHITE);
+        p.button(bpm.x, bpm.y, bpm.w, H, std::to_string(S.arp.bpm) + " BPM", S.metronome.flash ? p.YELLOW : p.WHITE);
         p.rect(bpm.x + 6, bpm.y + H / 2 - 1, 7, 2, p.WHITE); p.rect(bpm.x + bpm.w - 13, bpm.y + H / 2 - 1, 7, 2, p.WHITE); p.rect(bpm.x + bpm.w - 11, bpm.y + H / 2 - 4, 2, 7, p.WHITE);
         bool on = S.recorder.on; char t[32]; long s = S.recorder.frames / 48000; snprintf(t, sizeof t, "%ld:%02ld", s / 60, s % 60); p.box(rec.x, rec.y, rec.w, H, on ? p.RED : p.WHITE, 0);
         const char* r = on ? t : "REC"; int wide = p.width(r), dot = 12 + wide <= rec.w - 4 ? 12 : 0, at = rec.x + (rec.w - dot - wide + 1) / 2;      // from ten minutes on the time may need all the room
@@ -56,9 +56,9 @@ public:
         p.text(at + dot, rec.y + (H - 16) / 2, r, on ? p.RED : p.WHITE);
         static const char* const LOOP[] = {"LOOP", "END", "LOOP", "ADDING"}; static const char* const NEXT[] = {"LOOP", "END LOOP", "ADD MORE", "DONE"};      // NEXT: what a tap does
         int l = S.looper.state; uint32_t c = l == Looper::EMPTY ? p.WHITE : l == Looper::PLAYING ? p.GREEN : p.RED;
-        p.button(loop.x, loop.y, loop.w, H, (settings ? NEXT : LOOP)[l], c); p.rect(loop.x + 2, loop.y + H - 4, (int)((loop.w - 4) * S.looper.progress), 2, c);
+        int n = S.metronome.counting; p.button(loop.x, loop.y, loop.w, H, n ? std::to_string(n) : (settings ? NEXT : LOOP)[l], n ? p.YELLOW : c); p.rect(loop.x + 2, loop.y + H - 4, (int)((loop.w - 4) * S.looper.progress), 2, c);
         p.button(undo.x, undo.y, undo.w, H, "UNDO", F.C.S.past.empty() ? p.DIM : p.WHITE); p.button(redo.x, redo.y, redo.w, H, "REDO", F.C.S.future.empty() ? p.DIM : p.WHITE);
-        if (settings) { p.button(clear.x, clear.y, clear.w, H, "CLEAR", l ? p.WHITE : p.DIM); if (gear) p.gear(cog.x, cog.y, cog.w, H, p.WHITE); p.opaque(); return h; }
+        if (settings) { p.button(clear.x, clear.y, clear.w, H, "CLEAR", l || n ? p.WHITE : p.DIM); if (gear) p.gear(cog.x, cog.y, cog.w, H, p.WHITE); p.opaque(); return h; }
         auto now = std::chrono::steady_clock::now(); if (l == Looper::PLAYING && before != l && before != Looper::ADDING) hint = now + std::chrono::seconds(4); before = l;
         said = !status.empty() ? status : l >= Looper::PLAYING && now < hint ? "HOLD: CLEAR" : "";
         if (!said.empty()) { p.rect(info.x, info.y, info.w, H, p.BACK); p.text(info.x + 4, info.y + (H - 16) / 2, said, p.WHITE, info.x + info.w); }
@@ -71,7 +71,7 @@ public:
         auto in = [&](const Place& q) { return x >= q.x - 2 && x < q.x + q.w + 2 && y >= q.y - 2 && y < q.y + H + 2; };
         if (in(arp)) S.arp.mode = (S.arp.mode + 1) % Arp::MODES;
         else if (in(bpm)) { grabbed = x; was = S.arp.bpm; }
-        else if (settings && in(loop)) S.looper.tap(); else if (settings && in(clear)) S.looper.clear(); else if (settings && gear && in(cog)) return SETTINGS;      // right away: the loop is as long as between two taps
+        else if (settings && in(loop)) S.tapLoop(); else if (settings && in(clear)) S.clearLoop(); else if (settings && gear && in(cog)) return SETTINGS;      // right away: the loop is as long as between two taps
         else if (in(loop)) looping = true; else if (in(rec)) return RECORD; else if (in(piano)) return PIANO; else if (!said.empty()) return in(info) ? STATUS : NOTHING; else if (in(undo)) F.undo(false); else if (in(redo)) F.undo(true);
         return NOTHING;
     }

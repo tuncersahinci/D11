@@ -119,6 +119,13 @@ static Audio *audio;
 + (void)note:(int)n velocity:(float)v on:(BOOL)on { app->sound.play(n, v, on); }
 + (void)midi:(const uint8_t *)bytes count:(int)count { app->sound.midi(bytes, count); }
 + (void)midiOff { app->sound.midiOff(); }
++ (BOOL)piano { return app->sound.piano; }
++ (void)setPiano:(BOOL)on { app->sound.piano = on; }
++ (BOOL)metronome { return app->sound.metronome.on; }
++ (void)setMetronome:(BOOL)on { app->sound.metronome.on = on; }
++ (BOOL)countIn { return app->sound.metronome.countIn; }
++ (void)setCountIn:(BOOL)on { app->sound.metronome.countIn = on; }
++ (BOOL)busy { return app->sound.looper.state != Looper::EMPTY || app->sound.metronome.on || app->sound.recorder.on; }
 + (BOOL)lit:(int)n { return app->sound.lit(n); }
 + (unsigned)played { return app->sound.played; }
 + (BOOL)drums { return app->sound.drums(); }

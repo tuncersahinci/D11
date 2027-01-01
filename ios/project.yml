@@ -39,6 +39,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIStatusBarHidden: true
         NSBluetoothAlwaysUsageDescription: To connect MIDI keyboards over Bluetooth.
+        UIBackgroundModes: [audio]
         UILaunchScreen: { UIColorName: Back }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

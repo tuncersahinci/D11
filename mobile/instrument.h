@@ -16,7 +16,8 @@ struct Instrument {
     int drawPanel(uint32_t* out) {      // about 30 times a second
         static const char* const HINT[] = {"LOOP CLEARED", "LOOPING: END IT WITH A TAP", "IT REPEATS: PLAY ALONG", "ADDING ON TOP OF THE LOOP"};
         int l = sound.looper.state; if (l != loop) { loop = l; hint = 90; } else if (hint) hint--;
-        bar.gear = !panel.roomy; panel.say = !news.empty() ? news : hint ? HINT[l] : ""; return panel.draw(out);
+        if (sound.metronome.counting) hint = 0;
+        bar.gear = !panel.roomy; panel.say = !news.empty() ? news : sound.metronome.counting ? "GET READY" : hint ? HINT[l] : ""; return panel.draw(out);
     }
 
     std::string save() const {

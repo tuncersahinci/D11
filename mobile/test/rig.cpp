@@ -56,6 +56,14 @@ int main() {
     auto* r = new Rig; r->prepare(48000); r->recorder.start("build/take.pcm"); r->play(60, 1, true);
     for (int i = 0; i < 20; i++) { run(*r, .05); std::this_thread::sleep_for(std::chrono::milliseconds(25)); } long want = r->recorder.frames; r->recorder.stop();
     FILE* f = fopen("build/take.pcm", "rb"); fseek(f, 0, SEEK_END); check(ftell(f) == 2 * want && want >= 48000, "a recording has every sample"); fclose(f);
+    auto clicks = [](const std::vector<float>& v) { int n = 0, quiet = 9999; for (float x : v) if (std::fabs(x) > .01f) { n += quiet > 2000; quiet = 0; } else quiet++; return n; };
+    auto* m = new Rig; m->prepare(48000); m->metronome.on = true; m->recorder.start("build/click.pcm"); check(clicks(run(*m, 1.9)) == 4, "the metronome clicks on every beat"); m->recorder.stop(); m->metronome.on = false; run(*m, .2); check(top(run(*m, 1)) == 0, "until it is switched off");
+    { FILE* q = fopen("build/click.pcm", "rb"); int16_t s; int loud = 0; while (fread(&s, 2, 1, q)) loud |= s; fclose(q); check(!loud, "and is not in a recording"); }
+    auto* k = new Rig; k->prepare(48000); k->core.S.p[P_EREP] = 0; k->metronome.countIn = true; k->tapLoop(); int counted = clicks(run(*k, 1.98, 64)); check(counted == 4 && k->looper.state == Looper::EMPTY, "four clicks before a loop"); run(*k, .04, 64); check(k->looper.state == Looper::FIRST, "then it starts by itself");
+    k->play(60, 1, true); run(*k, .3, 64); k->play(60, 0, false); run(*k, 1.66, 64); k->tapLoop(); run(*k, .1, 64); check(k->looper.state == Looper::PLAYING, "and ends on the beat"); float k0 = k->looper.progress; run(*k, 2, 64); check(std::fabs(k->looper.progress - k0) < .002f, "four beats long"); k->clearLoop(); run(*k, 1);
+    k->tapLoop(); run(*k, .7); k->tapLoop(); run(*k, 3); check(!k->metronome.counting && k->looper.state == Looper::EMPTY, "a second tap calls the count off");
+    auto* j = new Rig; j->prepare(48000); j->metronome.on = true; run(*j, .7, 64); j->tapLoop(); run(*j, 2, 64); j->tapLoop(); auto later = run(*j, 20, 64); check(clicks(later) == 40, "the metronome stays with the loop");
+
     for (bool settings : {false, true}) for (int w : {480, 240}) for (long seconds : {0L, 599L, 3599L}) {
         auto* v = new Rig; Face face(v->core); Bar bar(*v, face); bar.settings = settings; std::vector<uint32_t> px(w * 78); v->recorder.on = true; v->recorder.frames = seconds * 48000; int h = bar.draw(px.data(), w); v->recorder.on = false;
         int l = w, r = 0, in = 0; for (int i = 0; i < w * h; i++) if ((px[i] & 0xffffff) == Pixels::RED) l = std::min(l, i % w), r = std::max(r, i % w);      // the box

@@ -8,7 +8,7 @@
 class Looper {
 public:
     enum State { EMPTY, FIRST, PLAYING, ADDING };
-    std::atomic<int> state{EMPTY}; std::atomic<float> progress{0};
+    std::atomic<int> state{EMPTY}; std::atomic<float> progress{0}; bool wrapped = false;      // wrapped: this sample was the last one of the loop
 
     void prepare(double rate) { fade = (int)(rate * .005); tape.assign((size_t)(rate * 60), 0); length = at = 0; state = EMPTY; ask = 0; }
     void tap() { ask = TAP; }
@@ -22,7 +22,7 @@ public:
             default: {
                 float old = tape[at];
                 level += ((state == ADDING ? 1.f : 0.f) - level) * soft; if (level > .0001f) tape[at] += x * level;
-                if (++at == length) at = 0;
+                wrapped = ++at == length; if (wrapped) at = 0;
                 progress = (float)at / length; return x + old;
             }
         }
