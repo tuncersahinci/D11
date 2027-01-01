@@ -126,7 +126,8 @@ class SynthView(private val screen: Activity, private val session: Session, priv
             Part.LIST -> { listY = y; listMoved = false }
             Part.BAR -> { postDelayed(hold, 600); when (Synth.barDown(bar.x(x), bar.y(y))) {
                 Synth.TAP_RECORD -> session.toggleRecording()
-                Synth.TAP_STATUS -> if (hasWindowFocus()) session.statusTapped(screen)      // not another window over an open one
+                Synth.TAP_STATUS -> if (hasWindowFocus()) session.shareLast(screen)      // not another window over an open one
+                Synth.TAP_PIANO -> if (hasWindowFocus()) session.pianoTapped(screen)
             } }
         }
     }

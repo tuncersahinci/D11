@@ -5,9 +5,10 @@ object Synth {
     const val FULL_H = 206
     const val BAR_NARROW = 240
     const val BAR_ROW = 26
-    const val BAR_ROWS = 3
+    const val BAR_ROWS = 2
     const val TAP_RECORD = 1
     const val TAP_STATUS = 2
+    const val TAP_PIANO = 3
 
     init { System.loadLibrary("dd11") }
 
@@ -18,7 +19,7 @@ object Synth {
     external fun note(n: Int, vel: Float, on: Boolean)
     external fun midi(bytes: ByteArray, at: Int, count: Int)
     external fun midiOff()
-    external fun status(text: String, connected: Boolean, news: Boolean)
+    external fun status(text: String, connected: Boolean)
     external fun roomy(on: Boolean)
     external fun drawPanel(out: IntArray): Int
     external fun drawBar(out: IntArray, w: Int): Int

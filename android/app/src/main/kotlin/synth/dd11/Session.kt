@@ -13,13 +13,15 @@ import kotlin.concurrent.thread
 class Session private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences("dd11", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
-    private val midi = MidiInput(context) { names = it; report() }
+    private val midi = MidiInput(context) { if (it != names) { names = it; showNames() } }
     private val bluetooth: BluetoothPiano = BluetoothPiano(context, prefs, midi::drop) { report() }
     private val take = File(context.cacheDir, "take.pcm")
     private var names = emptyList<String>()
     private var screens = 0
     private var last: Uri? = null
     private var message: String? = null
+    private var greeting = ""
+    private val greeted = Runnable { greeting = ""; report() }
 
     init { Synth.init(context.filesDir.path, prefs.getString("state", "")!!) }
 
@@ -63,13 +65,11 @@ class Session private constructor(private val context: Context) {
         }
     }
 
-    fun statusTapped(on: Activity) {
-        if (last != null) shareLast(on) else bluetooth.tap(on)
-    }
+    fun pianoTapped(on: Activity) = bluetooth.tap(on)
 
     fun bluetoothAnswered(on: Activity) = bluetooth.answered(on)
 
-    private fun shareLast(from: Context) {
+    fun shareLast(from: Context) {
         val uri = last ?: return
         val send = Intent(Intent.ACTION_SEND).setType("audio/mp4").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         from.startActivity(Intent.createChooser(send, null))
@@ -81,7 +81,14 @@ class Session private constructor(private val context: Context) {
         main.postDelayed({ if (message == text) { message = null; last = null; report() } }, 15_000)
     }
 
-    private fun report() = Synth.status(message ?: bluetooth.busy ?: names.joinToString(", ").ifEmpty { "FIND PIANO" }, names.isNotEmpty(), message != null)
+    private fun showNames() {
+        greeting = names.joinToString(", ")
+        main.removeCallbacks(greeted)
+        main.postDelayed(greeted, 4000)
+        report()
+    }
+
+    private fun report() = Synth.status(message ?: bluetooth.busy ?: greeting, names.isNotEmpty())
 
     companion object {
         private var one: Session? = null
