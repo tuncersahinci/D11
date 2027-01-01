@@ -1,0 +1,3 @@
+<devices>
+    <device manufacturer="dd11" product="Fake Piano"><output-port name="keys" /></device>
+</devices>

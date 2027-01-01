@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service android:name=".FakePiano" android:exported="true" android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter><action android:name="android.media.midi.MidiDeviceService" /></intent-filter>
+            <meta-data android:name="android.media.midi.MidiDeviceService" android:resource="@xml/fake_piano" />
+        </service>
+        <receiver android:name=".FakeFingers" android:exported="true" android:permission="android.permission.DUMP" />
+        <receiver android:name=".FakePianoKeys" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

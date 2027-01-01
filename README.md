@@ -9,6 +9,7 @@ A chip sound instrument with 56 presets sorted by instrument and a retro screen.
 | Windows (64 bit) | yes | yes | tested |
 | macOS 11 or newer (Apple and Intel chips) | yes | yes | tested |
 | Linux (64 bit, X11) | yes | no | tested |
+| Android 13 or newer | no | yes, an app | tested, see [android](android/README.md) |
 
 ## Installing it
 
@@ -63,6 +64,7 @@ Silent and without a window, on Windows: loads the plugin like a music program d
 | `src/windows.cpp`, `src/mac.cpp`, `src/linux.cpp` | windows, sound, MIDI and files on each system |
 | `src/font.bin` | the pixel font (Pixel Operator), written by `tools/make_font.py` |
 | `res/` | the icon, drawn by `tools/make_icon.py` |
+| `android/` | the Android app: the same sound and screen, with touch keys, USB MIDI, an arpeggiator, a looper and recording |
 | `tools/pack.py` | puts the results into the shapes each system wants |
 | `vst3/` | Steinberg's VST3 interfaces, MIT licence |
 

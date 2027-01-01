@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.31)
+project(dd11 CXX)
+set(CMAKE_CXX_STANDARD 20)
+find_package(oboe REQUIRED CONFIG)
+add_library(dd11 SHARED app.cpp)
+target_include_directories(dd11 PRIVATE ${CMAKE_SOURCE_DIR}/../../../../../src)
+target_compile_options(dd11 PRIVATE -O2 -Wno-c23-extensions)
+target_link_libraries(dd11 oboe::oboe log)
