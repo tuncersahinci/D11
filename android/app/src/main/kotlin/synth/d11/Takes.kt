@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 import android.content.ContentValues
 import android.content.Context
@@ -13,15 +13,15 @@ import java.io.FileDescriptor
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/** Turns a finished recording into an .m4a in Music/DD11 Synth. */
+/** Turns a finished recording into an .m4a in Music/D11. */
 object Takes {
     fun save(context: Context, pcm: File, rate: Int): Uri {
-        val name = "DD11 " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss"))
+        val name = "D11 " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss"))
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.m4a")
             put(MediaStore.Audio.Media.TITLE, name)
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/DD11 Synth")
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/D11")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
         val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)!!

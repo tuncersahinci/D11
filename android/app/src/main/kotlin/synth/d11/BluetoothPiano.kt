@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN

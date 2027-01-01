@@ -1,0 +1,50 @@
+# Made into D11.xcodeproj by generate.sh, which also sets D11_VERSION and D11_TEAM.
+name: D11
+options:
+  bundleIdPrefix: synth.d11
+  deploymentTarget: { iOS: "16.0" }
+  createIntermediateGroups: true
+targets:
+  D11:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: ../mobile, excludes: ["test", "test.sh", "build"], buildPhase: none }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: synth.d11.ios
+        MARKETING_VERSION: "${D11_VERSION}"
+        CURRENT_PROJECT_VERSION: "${D11_VERSION}"
+        DEVELOPMENT_TEAM: "${D11_TEAM}"
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: App/Synth.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/../src", "$(SRCROOT)/../mobile"]
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_ENABLE_OBJC_ARC: YES
+        GCC_OPTIMIZATION_LEVEL: 2
+        WARNING_CFLAGS: ["-Wno-c23-extensions", "-Wno-comma"]
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: D11
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIStatusBarHidden: true
+        NSBluetoothAlwaysUsageDescription: To connect MIDI keyboards over Bluetooth.
+        UIBackgroundModes: [audio]
+        UILaunchScreen: { UIColorName: Back }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - { UISceneConfigurationName: Main, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate }

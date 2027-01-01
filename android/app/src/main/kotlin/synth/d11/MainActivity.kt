@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 import android.app.Activity
 import android.media.AudioManager
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
 
     private fun logSound() {
         if (isDestroyed) return
-        Log.i("dd11", Synth.describe())
+        Log.i("d11", Synth.describe())
         view.postDelayed(::logSound, 1000)
     }
 }

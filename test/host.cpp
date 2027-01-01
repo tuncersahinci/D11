@@ -1,5 +1,5 @@
 // A tiny silent host: loads the plugin like a music program does, plays every preset through it, and clicks its screen in a window that is never shown.
-// host.exe <DD11.vst3 dll> <out.f32> <folder for pictures>
+// host.exe <D11.vst3 dll> <out.f32> <folder for pictures>
 #include <windows.h>
 #include <fstream>
 #include <string>
@@ -89,7 +89,7 @@ int main(int, char** a) {
     e0 = h.edits; combo('Z'); check(near_(P_SUSA, s0) && near_(P_DECA, d1) && !near_(P_DECA, d0), "Ctrl+Z takes back the last setting only"); check(h.edits == e0 + 1 && h.open == 0, "and the host is told"); shot(); combo('Z'); check(near_(P_DECA, d0) && preset() == 1, "once more: the whole drag before it, in one step");
     combo('Y'); check(near_(P_DECA, d1), "Ctrl+Y brings it back"); combo('Z', true); check(near_(P_SUSA, s1), "and Ctrl+Shift+Z the next"); combo('Z'); combo('Z'); down(310, 107); up(310, 107); block(none); double d2 = plain(P_DECA); combo('Y'); check(near_(P_DECA, d2), "after something new there is nothing to bring back"); combo('Z');
     click(150, 81); block(none); combo('Z'); check(preset() == 1 && near_(P_DECA, d0), "choosing a sound"); for (int i = 0; i < 25; i++) tick(); for (int i = 0; i < 5; i++) spin(310, 107, 1); double d3 = plain(P_DECA); combo('Z'); check(d3 > d0 + 1 && near_(P_DECA, d0), "five turns of the wheel are one step");
-    auto lines = [&] { char n[MAX_PATH]; GetEnvironmentVariableA("DD11_SOUNDS", n, MAX_PATH); std::ifstream f(std::string(n) + "/my sounds.txt"); int c = 0; std::string l; while (std::getline(f, l)) c++; return c; }; int had = lines(); click(169, 193); bool saved = lines() == had + 1; combo('Z'); check(saved && lines() == had && preset() == 1, "saving my own sound"); combo('Y'); check(lines() == had + 1, "and back");
+    auto lines = [&] { char n[MAX_PATH]; GetEnvironmentVariableA("D11_SOUNDS", n, MAX_PATH); std::ifstream f(std::string(n) + "/my sounds.txt"); int c = 0; std::string l; while (std::getline(f, l)) c++; return c; }; int had = lines(); click(169, 193); bool saved = lines() == had + 1; combo('Z'); check(saved && lines() == had && preset() == 1, "saving my own sound"); combo('Y'); check(lines() == had + 1, "and back");
     click(222, 45); click(222, 45); bool gone1 = lines() == had; combo('Z'); check(gone1 && lines() == had + 1, "removing my own sound"); shot();
     click(30, 17); right(18 + 14 * 7, 255); key(0x39, true); key(0x39, false); bool had39 = pressed(0x39); combo('Z'); check(had39 && !pressed(0x39) && pressed(0x2C), "a changed key"); quietDown(); shot(); click(30, 17);
     click(40, 45); click(150, 63); down(310, 107); SendMessageA(w, WM_MOUSEMOVE, 1, P(330, 107)); double mid1 = plain(P_DECA); combo('Z'); check(near_(P_DECA, mid1), "nothing happens in the middle of a drag"); up(330, 107); block(none);

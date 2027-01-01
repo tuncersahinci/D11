@@ -11,8 +11,11 @@
 
 static HINSTANCE self() { HMODULE m = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&self, &m); return m; }
 static std::wstring folder(bool make) {
-    wchar_t t[MAX_PATH]; DWORD n = GetEnvironmentVariableW(L"DD11_SOUNDS", t, MAX_PATH); if (n && n < MAX_PATH) return t;      // for the tests
-    PWSTR d = nullptr; std::wstring p; if (SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &d) == S_OK) p = std::wstring(d) + L"\\DD11 Synth"; CoTaskMemFree(d); if (make && !p.empty()) CreateDirectoryW(p.c_str(), nullptr); return p;
+    wchar_t t[MAX_PATH]; DWORD n = GetEnvironmentVariableW(L"D11_SOUNDS", t, MAX_PATH); if (n && n < MAX_PATH) return t;      // for the tests
+    PWSTR d = nullptr; std::wstring p, old; if (SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &d) == S_OK) p = std::wstring(d) + L"\\D11", old = std::wstring(d) + L"\\DD11 Synth"; CoTaskMemFree(d);
+    auto there = [](const std::wstring& f) { return GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES; };
+    if (!p.empty() && !there(p) && there(old) && !MoveFileW(old.c_str(), p.c_str())) p = old;      // up to 1.1 it was called DD11 Synth
+    if (make && !p.empty()) CreateDirectoryW(p.c_str(), nullptr); return p;
 }
 static std::wstring path(const char* name, bool make) { return folder(make) + L"\\" + std::wstring(name, name + strlen(name)); }
 FILE* openFile(const char* name, bool write) { return write ? _wfopen((path(name, true) + L".new").c_str(), L"w") : _wfopen(path(name, false).c_str(), L"r"); }
@@ -22,11 +25,11 @@ std::string keyName(int code) { UINT vk = MapVirtualKeyW(code & 0xFF, MAPVK_VSC_
 struct WinWindow : Window {
     Canvas& C; HWND wnd = nullptr; int w, h; const uint32_t* pic;
     WinWindow(void* parent, int w_, int h_, Canvas& c) : C(c), w(w_), h(h_), pic(c.tick()) {
-        WNDCLASSW k = {}; k.lpfnWndProc = proc; k.hInstance = self(); k.hCursor = LoadCursor(nullptr, IDC_ARROW); k.lpszClassName = L"DD11SynthScreen"; RegisterClassW(&k);
+        WNDCLASSW k = {}; k.lpfnWndProc = proc; k.hInstance = self(); k.hCursor = LoadCursor(nullptr, IDC_ARROW); k.lpszClassName = L"D11Screen"; RegisterClassW(&k);
         wnd = CreateWindowExW(0, k.lpszClassName, L"", WS_CHILD | WS_VISIBLE, 0, 0, w, h, (HWND)parent, nullptr, self(), nullptr); if (!wnd) return;
         SetWindowLongPtrW(wnd, GWLP_USERDATA, (LONG_PTR)this); SetTimer(wnd, 1, 33, nullptr);
     }
-    ~WinWindow() { if (wnd) { KillTimer(wnd, 1); SetWindowLongPtrW(wnd, GWLP_USERDATA, 0); DestroyWindow(wnd); } UnregisterClassW(L"DD11SynthScreen", self()); }      // stays when another window still uses it
+    ~WinWindow() { if (wnd) { KillTimer(wnd, 1); SetWindowLongPtrW(wnd, GWLP_USERDATA, 0); DestroyWindow(wnd); } UnregisterClassW(L"D11Screen", self()); }      // stays when another window still uses it
     void* handle() override { return wnd; }
     void resize(int a, int b) override { w = std::max(1, a); h = std::max(1, b); if (wnd) { SetWindowPos(wnd, nullptr, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE); InvalidateRect(wnd, nullptr, FALSE); } }
     void paint(HDC dc) { BITMAPINFO b = {}; b.bmiHeader = {sizeof(BITMAPINFOHEADER), Canvas::W, -Canvas::H, 1, 32, BI_RGB, 0, 0, 0, 0, 0}; SetStretchBltMode(dc, COLORONCOLOR); StretchDIBits(dc, 0, 0, w, h, 0, 0, Canvas::W, Canvas::H, pic, &b, DIB_RGB_COLORS, SRCCOPY); }
@@ -55,7 +58,7 @@ struct WinWindow : Window {
 };
 Window* openWindow(void* parent, int w, int h, Canvas& c, void*) { auto* v = new WinWindow(parent, w, h, c); if (v->wnd) return v; delete v; return nullptr; }
 
-#ifdef DD11_PROGRAM
+#ifdef D11_PROGRAM
 static const GUID ENUMERATOR = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E}}, IENUMERATOR = {0xA95664D2, 0x9614, 0x4F35, {0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6}},
     ICLIENT = {0x1CB9AD4C, 0xDBFA, 0x4c32, {0xB1, 0x78, 0xC2, 0xF5, 0x68, 0xA7, 0x03, 0xB2}}, IRENDER = {0xF294ACFC, 0x3146, 0x4483, {0xA7, 0xBF, 0xAD, 0xDC, 0xA7, 0xC2, 0x60, 0xE2}};
 static std::atomic<bool> quit{false}; static std::atomic<long long> frames{0};
@@ -100,7 +103,7 @@ static LRESULT CALLBACK topProc(HWND q, UINT m, WPARAM a, LPARAM l) {
 int runProgram(const char* title, Canvas& c, Player& p, bool test) {
     if (auto f = (BOOL(WINAPI*)(HANDLE))GetProcAddress(GetModuleHandleW(L"user32"), "SetProcessDpiAwarenessContext")) f((HANDLE)-4);
     HDC s = GetDC(nullptr); int k = std::max(1, (int)(2 * GetDeviceCaps(s, LOGPIXELSX) / 96. + .5)); ReleaseDC(nullptr, s); RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0); while (k > 1 && (k * Canvas::W > wa.right - wa.left || k * Canvas::H + 60 > wa.bottom - wa.top)) k--;
-    WNDCLASSW w = {}; w.lpfnWndProc = topProc; w.hInstance = self(); w.hCursor = LoadCursor(nullptr, IDC_ARROW); w.hIcon = LoadIconW(self(), MAKEINTRESOURCEW(1)); w.hbrBackground = CreateSolidBrush(RGB(0x18, 0x1a, 0x1e)); w.lpszClassName = L"DD11SynthProgram"; RegisterClassW(&w);
+    WNDCLASSW w = {}; w.lpfnWndProc = topProc; w.hInstance = self(); w.hCursor = LoadCursor(nullptr, IDC_ARROW); w.hIcon = LoadIconW(self(), MAKEINTRESOURCEW(1)); w.hbrBackground = CreateSolidBrush(RGB(0x18, 0x1a, 0x1e)); w.lpszClassName = L"D11Program"; RegisterClassW(&w);
     RECT r = {0, 0, k * Canvas::W, k * Canvas::H}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE); Top t = {nullptr, &p};
     HWND q = CreateWindowExW(test ? WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE : 0, w.lpszClassName, std::wstring(title, title + strlen(title)).c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, self(), nullptr); if (!q) return 1;
     SetWindowLongPtrW(q, GWLP_USERDATA, (LONG_PTR)&t); t.in = new WinWindow(q, k * Canvas::W, k * Canvas::H, c); std::thread th;

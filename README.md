@@ -1,4 +1,4 @@
-# DD11 Synth
+# D11
 
 A chip sound instrument with 56 presets sorted by instrument and a retro screen. It comes as a VST3 plugin for Windows, macOS and Linux, and as a program of its own for Windows and macOS.
 
@@ -10,17 +10,18 @@ A chip sound instrument with 56 presets sorted by instrument and a retro screen.
 | macOS 11 or newer (Apple and Intel chips) | yes | yes | tested |
 | Linux (64 bit, X11) | yes | no | tested |
 | Android 13 or newer | no | yes, an app | tested, see [android](android/README.md) |
+| iPadOS and iOS 16 or newer | no | yes, an app to build yourself | tested on an iPad, see [ios](ios/README.md) |
 
 ## Installing it
 
-Download the zip for your system from [Releases](https://github.com/tuncersahinci/DD11-Synth/releases) and unzip it.
+Download the zip for your system from [Releases](https://github.com/tuncersahinci/D11/releases) and unzip it.
 
-- **Windows:** copy `DD11.vst3` to `C:\Program Files\Common Files\VST3`. `DD11 Synth.exe` runs from anywhere.
-- **macOS:** copy `DD11.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `DD11 Synth.app` to Applications. They are not signed with an Apple developer account, so macOS blocks them when they were downloaded. To allow just these two, in Terminal:
+- **Windows:** copy `D11.vst3` to `C:\Program Files\Common Files\VST3`. `D11.exe` runs from anywhere.
+- **macOS:** copy `D11.vst3` to `~/Library/Audio/Plug-Ins/VST3` and `D11.app` to Applications. They are not signed with an Apple developer account, so macOS blocks them when they were downloaded. To allow just these two, in Terminal:
 
-      xattr -cr ~/Library/Audio/Plug-Ins/VST3/DD11.vst3 "/Applications/DD11 Synth.app"
+      xattr -cr ~/Library/Audio/Plug-Ins/VST3/D11.vst3 "/Applications/D11.app"
 
-- **Linux:** copy `DD11.vst3` to `~/.vst3`.
+- **Linux:** copy `D11.vst3` to `~/.vst3`.
 
 ## Playing it
 
@@ -37,7 +38,7 @@ Download the zip for your system from [Releases](https://github.com/tuncersahinc
 - **Slide:** above zero, the sound plays one note at a time and glides between notes that overlap.
 - In a plugin host the echo follows the tempo of the project, and every setting can be automated.
 
-Your own sounds and keys are kept in `Documents\DD11 Synth` (Windows), `~/Library/Application Support/DD11 Synth` (macOS) or `~/.config/DD11 Synth` (Linux).
+Your own sounds and keys are kept in `Documents\D11` (Windows), `~/Library/Application Support/D11` (macOS) or `~/.config/D11` (Linux).
 
 ## Building it
 
@@ -51,7 +52,7 @@ Everything is built on Windows, for all three systems. From Git Bash, in this fo
     bash test/build.sh
     bash test/run.sh
 
-Silent and without a window, on Windows: loads the plugin like a music program does, plays every preset, clicks and types on the screen, runs the program, and compares every preset with the stored reference. Needs NumPy and Pillow. On a Mac, `"DD11 Synth.app/Contents/MacOS/DD11" --test` checks the program's sound, screen and keyboard, also silently.
+Silent and without a window, on Windows: loads the plugin like a music program does, plays every preset, clicks and types on the screen, runs the program, and compares every preset with the stored reference. Needs NumPy and Pillow. On a Mac, `"D11.app/Contents/MacOS/D11" --test` checks the program's sound, screen and keyboard, also silently.
 
 ## What is where
 
@@ -65,6 +66,8 @@ Silent and without a window, on Windows: loads the plugin like a music program d
 | `src/font.bin` | the pixel font (Pixel Operator), written by `tools/make_font.py` |
 | `res/` | the icon, drawn by `tools/make_icon.py` |
 | `android/` | the Android app: the same sound and screen, with touch keys, USB and Bluetooth MIDI, an arpeggiator, a looper and recording |
+| `ios/` | the same app for iPad and iPhone |
+| `mobile/` | what both of these apps share, and its tests: `bash mobile/test.sh` |
 | `tools/pack.py` | puts the results into the shapes each system wants |
 | `vst3/` | Steinberg's VST3 interfaces, MIT licence |
 

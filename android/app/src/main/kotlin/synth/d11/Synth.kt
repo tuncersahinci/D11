@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 object Synth {
     const val W = 480
@@ -10,7 +10,7 @@ object Synth {
     const val TAP_STATUS = 2
     const val TAP_PIANO = 3
 
-    init { System.loadLibrary("dd11") }
+    init { System.loadLibrary("d11") }
 
     external fun init(files: String, state: String)
     external fun state(): String

@@ -1,4 +1,4 @@
-// DD11 as a VST3 instrument: sound, settings and window in one object.
+// D11 as a VST3 instrument: sound, settings and window in one object.
 #include <cmath>
 #include <cstdlib>
 #include "pluginterfaces/base/ibstream.h"
@@ -161,10 +161,10 @@ struct Factory : public IPluginFactory2 {
     tresult PLUGIN_API queryInterface(const TUID id, void** o) override { if (FUnknownPrivate::iidEqual(id, FUnknown_iid) || FUnknownPrivate::iidEqual(id, IPluginFactory_iid) || FUnknownPrivate::iidEqual(id, IPluginFactory2_iid)) { *o = this; return kResultOk; } *o = nullptr; return kNoInterface; }
     uint32 PLUGIN_API addRef() override { return 1; }
     uint32 PLUGIN_API release() override { return 1; }
-    tresult PLUGIN_API getFactoryInfo(PFactoryInfo* i) override { *i = PFactoryInfo("DD11", "", "", PFactoryInfo::kUnicode); return kResultOk; }
+    tresult PLUGIN_API getFactoryInfo(PFactoryInfo* i) override { *i = PFactoryInfo("D11", "", "", PFactoryInfo::kUnicode); return kResultOk; }
     int32 PLUGIN_API countClasses() override { return 1; }
-    tresult PLUGIN_API getClassInfo(int32 i, PClassInfo* c) override { if (i) return kInvalidArgument; *c = PClassInfo(CLASS_ID, PClassInfo::kManyInstances, kVstAudioEffectClass, "DD11"); return kResultOk; }
-    tresult PLUGIN_API getClassInfo2(int32 i, PClassInfo2* c) override { if (i) return kInvalidArgument; *c = PClassInfo2(CLASS_ID, PClassInfo::kManyInstances, kVstAudioEffectClass, "DD11", 0, PlugType::kInstrumentSynth, "DD11", "1.0.0", kVstVersionString); return kResultOk; }
+    tresult PLUGIN_API getClassInfo(int32 i, PClassInfo* c) override { if (i) return kInvalidArgument; *c = PClassInfo(CLASS_ID, PClassInfo::kManyInstances, kVstAudioEffectClass, "D11"); return kResultOk; }
+    tresult PLUGIN_API getClassInfo2(int32 i, PClassInfo2* c) override { if (i) return kInvalidArgument; *c = PClassInfo2(CLASS_ID, PClassInfo::kManyInstances, kVstAudioEffectClass, "D11", 0, PlugType::kInstrumentSynth, "D11", "1.0.0", kVstVersionString); return kResultOk; }
     tresult PLUGIN_API createInstance(FIDString cid, FIDString iid, void** o) override { *o = nullptr; if (!FUnknownPrivate::iidEqual(cid, CLASS_ID)) return kNoInterface; auto* s = new Synth; tresult r = s->queryInterface(iid, o); s->release(); return r; }
 };
 extern "C" {
