@@ -25,6 +25,10 @@ int main() {
     Engine plain; plain.prepare(48000); auto* t = new Rig; t->prepare(48000); float p[P_COUNT]; for (int i = 0; i < P_COUNT; i++) p[i] = t->core.S.p[i];
     plain.set(p); plain.tempo(120); plain.on(60, .8f); t->play(60, .8f, true); auto mine = run(*t, .5); bool same = true; for (float x : mine) same &= x == plain.next(); check(same, "one note is exactly what the original engine makes");
 
+    auto strike = [](uint8_t v, bool piano) { auto* r = new Rig; r->prepare(48000); r->core.S.p[P_EREP] = 0; r->piano = piano; uint8_t m[] = {0x90, 60, v}; r->midi(m, 3); return top(run(*r, .2)); };
+    printf("    touch 20/64/127: %.3f %.3f %.3f, with a piano %.3f %.3f %.3f\n", strike(20, false), strike(64, false), strike(127, false), strike(20, true), strike(64, true), strike(127, true));
+    check(strike(20, true) < .25f * strike(127, true) && strike(64, true) < .6f * strike(127, true), "a piano plays from soft to loud"); check(strike(127, true) == strike(127, false), "and as loud as ever");
+
     for (int mode = Arp::UP; mode < Arp::MODES; mode++) {
         auto* a = new Rig; a->prepare(48000); a->arp.mode = mode; for (int n : {60, 64, 67}) a->play(n, 1, true);
         std::string order; int steps = 0, last = -1; float b[128];

@@ -64,7 +64,7 @@ Silent and without a window, on Windows: loads the plugin like a music program d
 | `src/windows.cpp`, `src/mac.cpp`, `src/linux.cpp` | windows, sound, MIDI and files on each system |
 | `src/font.bin` | the pixel font (Pixel Operator), written by `tools/make_font.py` |
 | `res/` | the icon, drawn by `tools/make_icon.py` |
-| `android/` | the Android app: the same sound and screen, with touch keys, USB MIDI, an arpeggiator, a looper and recording |
+| `android/` | the Android app: the same sound and screen, with touch keys, USB and Bluetooth MIDI, an arpeggiator, a looper and recording |
 | `tools/pack.py` | puts the results into the shapes each system wants |
 | `vst3/` | Steinberg's VST3 interfaces, MIT licence |
 

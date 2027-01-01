@@ -77,7 +77,7 @@ JNI(void, midi, jbyteArray a, jint at, jint count) {
     while (count > 0) { int n = std::min<int>(count, sizeof b); env->GetByteArrayRegion(a, at, n, reinterpret_cast<jbyte*>(b)); app->sound.midi(b, n); at += n; count -= n; }
 }
 JNI(void, midiOff) { app->sound.midiOff(); }
-JNI(void, status, jstring s, jboolean connected, jboolean news) { app->bar.news = news; app->bar.status = str(env, s); app->bar.connected = connected; }
+JNI(void, status, jstring s, jboolean connected) { app->bar.status = str(env, s); app->bar.connected = app->sound.piano = connected; }
 JNI(void, roomy, jboolean on) { app->panel.roomy = on; }
 JNI(jint, drawPanel, jintArray out) { return paint(env, out, [&](uint32_t* p) { return app->panel.draw(p); }); }
 JNI(jint, drawBar, jintArray out, jint w) { return paint(env, out, [&](uint32_t* p) { return app->bar.draw(p, w); }); }

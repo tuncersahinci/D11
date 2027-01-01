@@ -12,6 +12,7 @@ public:
     Core core; Arp arp; Looper looper; Recorder recorder;
     std::atomic<float> peak{0};
     std::atomic<unsigned> played{0};
+    std::atomic<bool> piano{false};      // real keys are connected
 
     void play(int n, float v, bool on) {
         if (n < 0 || n > 127) return;
@@ -24,7 +25,7 @@ public:
 
     void prepare(double r) { if (r == rate) return; rate = r; core.E.prepare(r); looper.prepare(r); }      // the same again after headphones went in or out: play on
     void render(float* out, int n) {
-        core.begin(arp.bpm); unsigned w = core.S.waveAt; float top = 0;
+        if (piano) beginWithTouch(); else core.begin(arp.bpm); unsigned w = core.S.waveAt; float top = 0;
         auto note = [this](int k, float v, bool on) { if (on || core.S.keys[k]) core.note(k, v, on, 0); };
         double beat = !drums() && arp.mode != Arp::OFF ? rate * 60 / arp.bpm : 0;
         for (int i = 0; i < n;) {
@@ -47,6 +48,11 @@ public:
 private:
     struct Play { Rig* s; void operator()(int n, float v, bool on) const { s->play(n, v, on); } };
     std::mutex lock; MidiIn<Play> in{Play{this}}; double rate = 0; float gain = 1;
+    void beginWithTouch() {      // as Core::begin, with twice the touch: most sounds use half of the range, which feels flat under real keys
+        float p[P_COUNT]; for (int i = 0; i < P_COUNT; i++) p[i] = core.S.p[i];
+        p[P_VELO] = std::min(100.f, 2 * p[P_VELO]); core.E.set(p); core.E.tempo(arp.bpm);
+        while (core.qOut != core.qIn) { auto m = core.queue[core.qOut % 256]; core.qOut = core.qOut + 1; core.note(m.n, m.vel, m.on, 0); }
+    }
     float limit(float x) {
         constexpr float TOP = .95f;
         gain += (1 - gain) * (float)(5 / rate);
