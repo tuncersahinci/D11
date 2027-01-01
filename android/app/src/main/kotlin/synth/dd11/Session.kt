@@ -14,7 +14,7 @@ class Session private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences("dd11", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
     private val midi = MidiInput(context) { if (it != names) { names = it; showNames() } }
-    private val bluetooth: BluetoothPiano = BluetoothPiano(context, prefs, midi::drop) { report() }
+    private val bluetooth: BluetoothPiano = BluetoothPiano(context, prefs, midi) { report() }
     private val take = File(context.cacheDir, "take.pcm")
     private var names = emptyList<String>()
     private var screens = 0

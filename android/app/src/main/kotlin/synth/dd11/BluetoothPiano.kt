@@ -26,9 +26,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 
-/** Finds a Bluetooth piano and keeps it connected. Android then shows it like any other MIDI device, so MidiInput hears it. */
+/** Finds a Bluetooth piano and keeps it connected. MidiInput listens to it through the same connection. */
 @SuppressLint("MissingPermission")
-class BluetoothPiano(private val context: Context, private val prefs: SharedPreferences, private val drop: (Int) -> Unit, private val changed: () -> Unit) {
+class BluetoothPiano(private val context: Context, private val prefs: SharedPreferences, private val input: MidiInput, private val changed: () -> Unit) {
     private enum class State { IDLE, WAITING, LOOKING, CONNECTING }      // WAITING: for the piano of last time, without a word
 
     private val midi = context.getSystemService(MidiManager::class.java)
@@ -39,6 +39,7 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
     private var state = State.IDLE
     private var screen: Activity? = null
     private var held: MidiDevice? = null
+    private var piano: BluetoothDevice? = null
     private var attempt = 0
     private var running = false
     private var pairing = false
@@ -84,9 +85,7 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
     private val gone = object : MidiManager.DeviceCallback() {
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
             if (info.id != held?.info?.id) return
-            held?.close()
-            held = null
-            rest()
+            hangUp()
         }
     }
 
@@ -102,17 +101,17 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
         midi.unregisterDeviceCallback(gone)
         context.unregisterReceiver(news)
         pairing = false
-        rest()
-        held?.close()
-        held = null
+        hangUp()
     }
 
     fun tap(on: Activity) {
-        val piano = held
+        val device = held
         when {
-            piano != null && state == State.IDLE -> dialog(on).setTitle(piano.info.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "Piano")
+            device != null && state == State.IDLE && !works(device) -> { hangUp(); look(on) }
+            device != null && state == State.IDLE -> dialog(on).setTitle(device.info.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "Piano")
                 .setMessage("Connected over Bluetooth, and again by itself next time.")
-                .setPositiveButton("OK", null).setNegativeButton("Disconnect") { _, _ -> forget() }.show()
+                .setPositiveButton("OK", null).setNegativeButton("Disconnect") { _, _ -> forget() }
+                .setNeutralButton("Reconnect") { _, _ -> hangUp(); look(on) }.show()
             state == State.LOOKING -> rest()
             state == State.CONNECTING -> {}
             !allowed() -> on.requestPermissions(NEEDED, ASKED)
@@ -146,6 +145,7 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
             if (mine != attempt || !running) return@openBluetoothDevice device?.close() ?: Unit
             if (device == null) return@openBluetoothDevice rest()
             held = device
+            this.piano = piano
             awaitLink(piano, mine)
         }, main)
     }
@@ -153,7 +153,8 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
     /** Android hands out the MIDI device before the piano has answered. */
     private fun awaitLink(piano: BluetoothDevice, mine: Int) {
         if (mine != attempt) return
-        if (bluetooth?.getConnectionState(piano, BluetoothProfile.GATT) != BluetoothProfile.STATE_CONNECTED) return main.postDelayed({ awaitLink(piano, mine) }, 200).let {}
+        if (!linked(piano)) return main.postDelayed({ awaitLink(piano, mine) }, 200).let {}
+        input.listen(held ?: return)
         prefs.edit().putString(LAST, piano.address).apply()
         become(State.IDLE)
     }
@@ -164,8 +165,9 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
     }
 
     private fun hangUp() {
-        held?.let { drop(it.info.id); it.close() }      // the piano hangs up when nobody has it open
+        held?.let { input.drop(it.info.id); it.close() }      // the piano hangs up when nobody has it open
         held = null
+        piano = null
         rest()
     }
 
@@ -188,6 +190,8 @@ class BluetoothPiano(private val context: Context, private val prefs: SharedPref
         adapter?.bluetoothLeScanner?.startScan(listOf(ScanFilter.Builder().setServiceUuid(MIDI).build()), ScanSettings.Builder().setScanMode(mode).build(), scan)
     }
 
+    private fun linked(piano: BluetoothDevice) = bluetooth?.getConnectionState(piano, BluetoothProfile.GATT) == BluetoothProfile.STATE_CONNECTED
+    private fun works(device: MidiDevice) = input.hears(device.info.id) && piano?.let(::linked) == true
     private fun become(s: State) { state = s; changed() }
     private fun allowed() = NEEDED.all { context.checkSelfPermission(it) == PERMISSION_GRANTED }
     private fun dialog(on: Activity) = AlertDialog.Builder(on, android.R.style.Theme_DeviceDefault_Dialog_Alert)
