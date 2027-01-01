@@ -1,6 +1,7 @@
 // The Linux side: X11, looked up at run time, inside the host's window.
 #include <dlfcn.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -9,7 +10,11 @@
 #include "platform.h"
 using namespace Steinberg;
 
-static std::string folder(bool make) { if (const char* t = getenv("DD11_SOUNDS")) return t; const char* c = getenv("XDG_CONFIG_HOME"); const char* h = getenv("HOME"); std::string p = c && *c ? c : std::string(h ? h : "") + "/.config"; if (make) mkdir(p.c_str(), 0755); p += "/DD11 Synth"; if (make) mkdir(p.c_str(), 0755); return p; }
+static std::string folder(bool make) {
+    if (const char* t = getenv("D11_SOUNDS")) return t; const char* c = getenv("XDG_CONFIG_HOME"); const char* h = getenv("HOME"); std::string p = c && *c ? c : std::string(h ? h : "") + "/.config"; if (make) mkdir(p.c_str(), 0755); std::string old = p + "/DD11 Synth"; p += "/D11";
+    if (access(p.c_str(), F_OK) && rename(old.c_str(), p.c_str()) && !access(old.c_str(), F_OK)) p = old;      // up to 1.1 it was called DD11 Synth
+    if (make) mkdir(p.c_str(), 0755); return p;
+}
 FILE* openFile(const char* name, bool write) { return fopen((folder(write) + "/" + name + (write ? ".new" : "")).c_str(), write ? "w" : "r"); }
 void keepFile(const char* name) { std::string p = folder(true) + "/" + name; rename((p + ".new").c_str(), p.c_str()); }
 

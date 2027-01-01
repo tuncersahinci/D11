@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "../app/src/main/cpp/midi.h"
+#include "../midi.h"
 
 static std::string got;
 static std::string send(auto& m, std::vector<uint8_t> b) { got.clear(); m.bytes(b.data(), (int)b.size()); return got; }

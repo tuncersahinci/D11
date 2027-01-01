@@ -2,13 +2,7 @@
 #include <oboe/Oboe.h>
 #include <memory>
 #include <mutex>
-#include <sstream>
-#include "panel.h"
-
-static std::string folder;
-std::string keyName(int) { return ""; }
-FILE* openFile(const char* name, bool write) { std::string p = folder + "/" + name; return write ? fopen((p + ".new").c_str(), "w") : fopen(p.c_str(), "r"); }
-void keepFile(const char* name) { std::string p = folder + "/" + name; rename((p + ".new").c_str(), p.c_str()); }
+#include "instrument.h"
 
 class Audio : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
@@ -46,24 +40,10 @@ private:
     }
 };
 
-struct App {
-    Rig sound; Audio audio{sound}; Face face{sound.core}; Panel panel{face}; Bar bar{sound, face};
-
-    std::string save() const {
-        std::ostringstream o; const Shared& s = sound.core.S;
-        o << 1 << ' ' << s.preset << ' ' << s.octave << ' ' << sound.arp.mode << ' ' << sound.arp.bpm << ' ' << panel.keysOnly; for (auto& p : s.p) o << ' ' << p; o << ' ' << face.scr.ownName; return o.str();
-    }
-    void restore(const std::string& t) {
-        std::istringstream i(t); Shared& s = sound.core.S; int version, preset, octave, mode, bpm; bool keys; float p[P_COUNT]; i >> version >> preset >> octave >> mode >> bpm >> keys; for (auto& v : p) i >> v;
-        if (!i || version != 1 || preset < 0 || preset >= N_PRESETS || mode < 0 || mode >= Arp::MODES) return;
-        s.load(preset); for (int k = 1; k < P_COUNT; k++) s.p[k] = std::clamp(p[k], RANGES[k].lo, RANGES[k].hi);
-        face.scr.setOctave(octave); sound.arp.mode = mode; sound.arp.bpm = std::clamp(bpm, (int)Arp::LOW, (int)Arp::HIGH); panel.keysOnly = keys; face.tick();
-        std::string own; i.get(); std::getline(i, own); for (auto& o : face.scr.own) if (o.name == own) face.scr.ownName = own;
-    }
-};
+struct App : Instrument { Audio audio{sound}; };
 static App* app;
 
-#define JNI(type, name, ...) extern "C" JNIEXPORT type JNICALL Java_synth_dd11_Synth_##name(JNIEnv* env, jobject __VA_OPT__(,) __VA_ARGS__)
+#define JNI(type, name, ...) extern "C" JNIEXPORT type JNICALL Java_synth_d11_Synth_##name(JNIEnv* env, jobject __VA_OPT__(,) __VA_ARGS__)
 static std::string str(JNIEnv* env, jstring s) { const char* c = env->GetStringUTFChars(s, nullptr); std::string r = c; env->ReleaseStringUTFChars(s, c); return r; }
 template <class F> static int paint(JNIEnv* env, jintArray a, F draw) { auto* p = static_cast<uint32_t*>(env->GetPrimitiveArrayCritical(a, nullptr)); int h = draw(p); env->ReleasePrimitiveArrayCritical(a, p, 0); return h; }
 

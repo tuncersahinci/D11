@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../app/src/main/cpp/panel.h"
+#include "../panel.h"
 
 std::string keyName(int) { return ""; }
 FILE* openFile(const char*, bool) { return nullptr; }
@@ -52,5 +52,10 @@ int main() {
     auto* r = new Rig; r->prepare(48000); r->recorder.start("build/take.pcm"); r->play(60, 1, true);
     for (int i = 0; i < 20; i++) { run(*r, .05); std::this_thread::sleep_for(std::chrono::milliseconds(25)); } long want = r->recorder.frames; r->recorder.stop();
     FILE* f = fopen("build/take.pcm", "rb"); fseek(f, 0, SEEK_END); check(ftell(f) == 2 * want && want >= 48000, "a recording has every sample"); fclose(f);
+    for (bool settings : {false, true}) for (int w : {480, 240}) for (long seconds : {0L, 599L, 3599L}) {
+        auto* v = new Rig; Face face(v->core); Bar bar(*v, face); bar.settings = settings; std::vector<uint32_t> px(w * 78); v->recorder.on = true; v->recorder.frames = seconds * 48000; int h = bar.draw(px.data(), w); v->recorder.on = false;
+        int l = w, r = 0, in = 0; for (int i = 0; i < w * h; i++) if ((px[i] & 0xffffff) == Pixels::RED) l = std::min(l, i % w), r = std::max(r, i % w);      // the box
+        for (int y = 0; y < h; y++) for (int x : {l + 2, r - 2}) in += y > 4 && y < 20 && (px[y * w + x] & 0xffffff) == Pixels::RED; check(!in && r - l < 64, "the recording time stays in its box");
+    }
     puts(bad ? "FAILED" : "all ok"); return bad;
 }

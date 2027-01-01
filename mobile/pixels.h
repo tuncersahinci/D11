@@ -19,6 +19,10 @@ struct Pixels {
     }
     void box(int x, int y, int w, int h, uint32_t edge, uint32_t fill) { rect(x, y, w, h, edge); rect(x + 2, y + 2, w - 4, h - 4, fill); }
     void button(int x, int y, int w, int h, const std::string& s, uint32_t ink, uint32_t fill = 0) { box(x, y, w, h, fill ? fill : ink, fill); text(x + (w - width(s) + 1) / 2, y + (h - 16) / 2, s, fill ? 0 : ink); }
+    void gear(int x, int y, int w, int h, uint32_t ink) {      // the button for the settings
+        static const char* const G[] = {"....###....", ".##.###.##.", ".#########.", "..#######..", "####...####", "####...####", "####...####", "..#######..", ".#########.", ".##.###.##.", "....###...."};
+        box(x, y, w, h, ink, 0); for (int b = 0; b < 11; b++) for (int a = 0; a < 11; a++) if (G[b][a] == '#') rect(x + (w - 11) / 2 + a, y + (h - 11) / 2 + b, 1, 1, ink);
+    }
     void opaque() { for (int i = 0; i < W * H; i++) to[i] |= 0xff000000; }
     static int width(const std::string& s) { int w = 0; for (char c : s) w += glyph(c)[16]; return w; }
 

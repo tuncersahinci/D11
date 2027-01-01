@@ -31,7 +31,9 @@ static id str(const char* s) { return msg(cls("NSString"), "stringWithUTF8String
 
 // ---- files and keys ----
 static std::string folder(bool make) {
-    if (const char* t = getenv("DD11_SOUNDS")) return t; const char* h = getenv("HOME"); std::string p = std::string(h ? h : "") + "/Library/Application Support/DD11 Synth"; if (make) mkdir(p.c_str(), 0755); return p;
+    if (const char* t = getenv("D11_SOUNDS")) return t; const char* h = getenv("HOME"); std::string d = std::string(h ? h : "") + "/Library/Application Support/", p = d + "D11", old = d + "DD11 Synth";
+    if (access(p.c_str(), F_OK) && rename(old.c_str(), p.c_str()) && !access(old.c_str(), F_OK)) p = old;      // up to 1.1 it was called DD11 Synth
+    if (make) mkdir(p.c_str(), 0755); return p;
 }
 FILE* openFile(const char* name, bool write) { return fopen((folder(write) + "/" + name + (write ? ".new" : "")).c_str(), write ? "w" : "r"); }
 void keepFile(const char* name) { std::string p = folder(true) + "/" + name; rename((p + ".new").c_str(), p.c_str()); }
@@ -94,18 +96,18 @@ static void ready(id c) { SYS(objc_registerClassPair, void, id); objc_registerCl
 #define B_ "B"
 #endif
 static id viewClass() {
-    static id c = nullptr; if (c) return c; SYS(class_addIvar, bool, id, const char*, size_t, uint8_t, const char*); c = newClass("DD11View", "NSView"); class_addIvar(c, "owner", sizeof(void*), 3, "^v");
+    static id c = nullptr; if (c) return c; SYS(class_addIvar, bool, id, const char*, size_t, uint8_t, const char*); c = newClass("D11View", "NSView"); class_addIvar(c, "owner", sizeof(void*), 3, "^v");
     for (const char* s : {"isFlipped", "isOpaque", "acceptsFirstResponder"}) add(c, s, yes, B_ "@:"); add(c, "acceptsFirstMouse:", +[](id, id, id) { return true; }, B_ "@:@"); add(c, "resignFirstResponder", vResign, B_ "@:");
-    add(c, "drawRect:", vDraw, "v@:{CGRect={CGPoint=dd}{CGSize=dd}}"); add(c, "dd11Tick:", vTick, "v@:@"); add(c, "mouseDown:", vDown, "v@:@"); add(c, "mouseDragged:", vMove, "v@:@"); add(c, "mouseMoved:", vMove, "v@:@"); add(c, "mouseUp:", vUp, "v@:@"); add(c, "rightMouseDown:", vRight, "v@:@");
+    add(c, "drawRect:", vDraw, "v@:{CGRect={CGPoint=dd}{CGSize=dd}}"); add(c, "d11Tick:", vTick, "v@:@"); add(c, "mouseDown:", vDown, "v@:@"); add(c, "mouseDragged:", vMove, "v@:@"); add(c, "mouseMoved:", vMove, "v@:@"); add(c, "mouseUp:", vUp, "v@:@"); add(c, "rightMouseDown:", vRight, "v@:@");
     add(c, "scrollWheel:", vWheel, "v@:@"); add(c, "keyDown:", vKey, "v@:@"); add(c, "keyUp:", vKeyUp, "v@:@"); add(c, "performKeyEquivalent:", vCommand, B_ "@:@"); ready(c); return c;
 }
 MacWindow::MacWindow(id parent, int w, int h, Canvas& c) : C(c), pic(c.tick()) {
     SYS(object_setInstanceVariable, id, id, const char*, void*); view = msg(msg(viewClass(), "alloc"), "initWithFrame:", Rect{0, 0, (double)w, (double)h}); object_setInstanceVariable(view, "owner", this); msg<void>(parent, "addSubview:", view);
-    timer = msg(cls("NSTimer"), "timerWithTimeInterval:target:selector:userInfo:repeats:", 1 / 30., view, sel("dd11Tick:"), (id) nullptr, true); msg<void>(msg(cls("NSRunLoop"), "currentRunLoop"), "addTimer:forMode:", timer, str("kCFRunLoopCommonModes"));
+    timer = msg(cls("NSTimer"), "timerWithTimeInterval:target:selector:userInfo:repeats:", 1 / 30., view, sel("d11Tick:"), (id) nullptr, true); msg<void>(msg(cls("NSRunLoop"), "currentRunLoop"), "addTimer:forMode:", timer, str("kCFRunLoopCommonModes"));
 }
 Window* openWindow(void* parent, int w, int h, Canvas& c, void*) { return find("objc_msgSend") && parent ? new MacWindow(parent, w, h, c) : nullptr; }
 
-#ifdef DD11_PROGRAM
+#ifdef D11_PROGRAM
 // ---- sound ----
 struct Desc { uint32_t type, sub, maker, flags, mask; }; struct Format { double rate; uint32_t id, flags, packet, frames, frame, channels, bits, zero; }; struct Buffers { uint32_t n; struct { uint32_t channels, size; void* data; } b[1]; };
 static std::atomic<long long> frames{0};
@@ -135,7 +137,7 @@ static void midiIn(const Packets* l, void* p, void*) {
 static unsigned long seen = 0;
 static void openMidi(Player* p) {
     lib("/System/Library/Frameworks/CoreMIDI.framework/CoreMIDI"); SYS(MIDIClientCreate, int32_t, id, void*, void*, uint32_t*); SYS(MIDIInputPortCreate, int32_t, uint32_t, id, void (*)(const Packets*, void*, void*), void*, uint32_t*); SYS(MIDIGetNumberOfSources, unsigned long, void); SYS(MIDIGetSource, uint32_t, unsigned long); SYS(MIDIPortConnectSource, int32_t, uint32_t, uint32_t, void*); SYS(MIDIPortDispose, int32_t, uint32_t);
-    if (!MIDIClientCreate || !MIDIInputPortCreate || !MIDIGetNumberOfSources || !MIDIGetSource || !MIDIPortConnectSource || !MIDIPortDispose) return; static uint32_t client = 0, port = 0; if (!client && MIDIClientCreate(str("DD11"), nullptr, nullptr, &client)) { client = 0; return; }
+    if (!MIDIClientCreate || !MIDIInputPortCreate || !MIDIGetNumberOfSources || !MIDIGetSource || !MIDIPortConnectSource || !MIDIPortDispose) return; static uint32_t client = 0, port = 0; if (!client && MIDIClientCreate(str("D11"), nullptr, nullptr, &client)) { client = 0; return; }
     unsigned long n = MIDIGetNumberOfSources(); if (n == seen && port) return; if (port) MIDIPortDispose(port); port = 0; if (MIDIInputPortCreate(client, str("In"), midiIn, p, &port)) { port = 0; return; } for (unsigned long i = 0; i < n; i++) MIDIPortConnectSource(port, MIDIGetSource(i), nullptr); seen = n;
 }
 // ---- the program ----
@@ -149,9 +151,9 @@ int runProgram(const char* title, Canvas& c, Player& p, bool test) {
         id img = msg(in.view, "bitmapImageRepForCachingDisplayInRect:", r); msg<void>(in.view, "cacheDisplayInRect:toBitmapImageRep:", r, img); unsigned long bytes = msg<unsigned long>(msg(img, "TIFFRepresentation"), "length"); id u = startSound(&p); usleep(700000); openMidi(&p);
         printf("typed %.4f, picture %lu bytes, sound device %s and took %lld samples, %lu MIDI devices, Z key says %s\n", m, bytes, u ? "opened" : "FAILED", (long long)frames, seen, keyName(0x2C).c_str()); msg<void>(pool, "drain"); return m > .01 && bytes > 1000 && frames > 0 ? 0 : 1;
     }
-    id bar = msg(msg(cls("NSMenu"), "alloc"), "init"), item = msg(msg(cls("NSMenuItem"), "alloc"), "init"), menu = msg(msg(cls("NSMenu"), "alloc"), "init"); msg(menu, "addItemWithTitle:action:keyEquivalent:", str("Quit DD11 Synth"), sel("terminate:"), str("q")); msg<void>(item, "setSubmenu:", menu); msg<void>(bar, "addItem:", item); msg<void>(app, "setMainMenu:", bar);
-    id dc = newClass("DD11App", "NSObject"); add(dc, "applicationShouldTerminateAfterLastWindowClosed:", +[](id, id, id) { return true; }, B_ "@:@"); add(dc, "look:", +[](id, id, id) { openMidi(player); }, "v@:@"); ready(dc); id del = msg(msg(dc, "alloc"), "init"); msg<void>(app, "setDelegate:", del);
-    if (!startSound(&p)) { msg<void>(win, "setTitle:", str("DD11 Synth (no sound device found)")); } openMidi(&p); msg(cls("NSTimer"), "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:", 2., del, sel("look:"), (id) nullptr, true);
+    id bar = msg(msg(cls("NSMenu"), "alloc"), "init"), item = msg(msg(cls("NSMenuItem"), "alloc"), "init"), menu = msg(msg(cls("NSMenu"), "alloc"), "init"); msg(menu, "addItemWithTitle:action:keyEquivalent:", str("Quit D11"), sel("terminate:"), str("q")); msg<void>(item, "setSubmenu:", menu); msg<void>(bar, "addItem:", item); msg<void>(app, "setMainMenu:", bar);
+    id dc = newClass("D11App", "NSObject"); add(dc, "applicationShouldTerminateAfterLastWindowClosed:", +[](id, id, id) { return true; }, B_ "@:@"); add(dc, "look:", +[](id, id, id) { openMidi(player); }, "v@:@"); ready(dc); id del = msg(msg(dc, "alloc"), "init"); msg<void>(app, "setDelegate:", del);
+    if (!startSound(&p)) { msg<void>(win, "setTitle:", str("D11 (no sound device found)")); } openMidi(&p); msg(cls("NSTimer"), "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:", 2., del, sel("look:"), (id) nullptr, true);
     msg<void>(win, "center"); msg<void>(win, "makeKeyAndOrderFront:", (id) nullptr); msg<bool>(win, "makeFirstResponder:", in.view); msg<void>(app, "activateIgnoringOtherApps:", true); msg<void>(app, "run"); return 0;
 }
 #endif

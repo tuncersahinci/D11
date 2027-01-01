@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 import android.graphics.Canvas
 import android.graphics.Paint

@@ -1,4 +1,4 @@
-package synth.dd11
+package synth.d11
 
 import android.content.Context
 import android.media.midi.MidiDevice
