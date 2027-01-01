@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include "pixels.h"
 #include "rig.h"
 
@@ -38,9 +39,9 @@ private:
 // The row of controls that the original doesn't have.
 class Bar {
 public:
-    enum Tap { NOTHING, RECORD, STATUS, SETTINGS };
-    bool settings = false, gear = false;      // settings: the status is on a screen of its own, which leaves room to clear the loop. gear: with the button for it
-    std::string status; bool connected = false, news = false;
+    enum Tap { NOTHING, RECORD, STATUS, PIANO, SETTINGS };
+    bool settings = false, gear = false;      // settings: the app has a screen for them, which leaves room to clear the loop. gear: with the button for it
+    std::string status; bool connected = false;      // a status covers undo and redo for as long as it is there
     Bar(Rig& s, Face& f) : S(s), F(f) {}
 
     int draw(uint32_t* out, int w) {      // one row, or two when it is narrow
@@ -58,7 +59,12 @@ public:
         p.button(loop.x, loop.y, loop.w, H, (settings ? NEXT : LOOP)[l], c); p.rect(loop.x + 2, loop.y + H - 4, (int)((loop.w - 4) * S.looper.progress), 2, c);
         p.button(undo.x, undo.y, undo.w, H, "UNDO", F.C.S.past.empty() ? p.DIM : p.WHITE); p.button(redo.x, redo.y, redo.w, H, "REDO", F.C.S.future.empty() ? p.DIM : p.WHITE);
         if (settings) { p.button(clear.x, clear.y, clear.w, H, "CLEAR", l ? p.WHITE : p.DIM); if (gear) p.gear(cog.x, cog.y, cog.w, H, p.WHITE); p.opaque(); return h; }
-        p.rect(info.x, info.y + H / 2 - 3, 6, 6, connected ? p.GREEN : p.DIM); p.text(info.x + 11, info.y + (H - 16) / 2, l < Looper::PLAYING || news ? status : w < 480 ? "HOLD LOOP TO CLEAR IT" : "HOLD: CLEAR", connected ? p.WHITE : p.GREY, info.x + info.w);
+        auto now = std::chrono::steady_clock::now(); if (l == Looper::PLAYING && before != l && before != Looper::ADDING) hint = now + std::chrono::seconds(4); before = l;
+        said = !status.empty() ? status : l >= Looper::PLAYING && now < hint ? "HOLD: CLEAR" : "";
+        if (!said.empty()) { p.rect(info.x, info.y, info.w, H, p.BACK); p.text(info.x + 4, info.y + (H - 16) / 2, said, p.WHITE, info.x + info.w); }
+        uint32_t k = connected ? p.GREEN : p.GREY; p.box(piano.x, piano.y, piano.w, H, p.DIM, 0);
+        for (int i = 0; i < 3; i++) p.rect(piano.x + 4 + 5 * i, piano.y + 5, 4, 12, k);
+        for (int i = 0; i < 2; i++) p.rect(piano.x + 7 + 5 * i, piano.y + 5, 3, 7, 0);
         p.opaque(); return h;
     }
     int down(int x, int y) {
@@ -66,7 +72,7 @@ public:
         if (in(arp)) S.arp.mode = (S.arp.mode + 1) % Arp::MODES;
         else if (in(bpm)) { grabbed = x; was = S.arp.bpm; }
         else if (settings && in(loop)) S.looper.tap(); else if (settings && in(clear)) S.looper.clear(); else if (settings && gear && in(cog)) return SETTINGS;      // right away: the loop is as long as between two taps
-        else if (in(loop)) looping = true; else if (in(rec)) return RECORD; else if (in(undo)) F.undo(false); else if (in(redo)) F.undo(true); else if (!settings && in(info)) return STATUS;
+        else if (in(loop)) looping = true; else if (in(rec)) return RECORD; else if (in(piano)) return PIANO; else if (!said.empty()) return in(info) ? STATUS : NOTHING; else if (in(undo)) F.undo(false); else if (in(redo)) F.undo(true);
         return NOTHING;
     }
     void move(int x) { if (grabbed < 0) return; if (std::abs(x - grabbed) > 4) dragged = true; if (dragged) tempo(was + (x - grabbed)); }
@@ -75,13 +81,14 @@ public:
 
 private:
     static constexpr int H = 22;
-    struct Place { int x, y, w; }; Place arp, bpm, rec, loop, undo, redo, info, clear, cog; int h = 0, grabbed = -1, was = 0; bool dragged = false, looping = false;
+    struct Place { int x, y, w; }; Place arp, bpm, rec, loop, undo, redo, info, piano, clear, cog; int h = 0, grabbed = -1, was = 0; bool dragged = false, looping = false;
+    std::string said; int before = 0; std::chrono::steady_clock::time_point hint{};
     Rig& S; Face& F;
     void tempo(int b) { S.arp.bpm = std::clamp(b, (int)Arp::LOW, (int)Arp::HIGH); }
     void place(int w) {
         if (settings && w >= 480) { arp = {8, 1, 70}; bpm = {81, 1, 92}; rec = {176, 1, 62}; loop = {241, 1, 72}; clear = {316, 1, gear ? 50 : 74}; cog = {369, 1, 21}; undo = {393, 1, 38}; redo = {435, 1, 38}; h = 26; return; }
         if (settings) { arp = {4, 2, 74}; bpm = {82, 2, 90}; rec = {176, 2, 60}; loop = {4, 28, 114}; clear = {122, 28, 114}; undo = {4, 54, 114}; redo = {122, 54, 114}; h = 78; return; }
-        if (w >= 480) { arp = {8, 1, 70}; bpm = {81, 1, 92}; rec = {176, 1, 47}; loop = {226, 1, 56}; info = {287, 1, 103}; undo = {393, 1, 38}; redo = {435, 1, 38}; h = 26; }
-        else { arp = {4, 2, 74}; bpm = {82, 2, 98}; rec = {184, 2, 52}; loop = {4, 28, 74}; undo = {82, 28, 48}; redo = {132, 28, 48}; info = {6, 54, 230}; h = 78; }
+        if (w >= 480) { arp = {8, 1, 74}; bpm = {87, 1, 98}; rec = {190, 1, 52}; loop = {247, 1, 64}; undo = {344, 1, 48}; redo = {397, 1, 48}; info = {316, 1, 129}; piano = {450, 1, 22}; h = 26; }
+        else { arp = {4, 2, 74}; bpm = {82, 2, 98}; rec = {184, 2, 52}; loop = {4, 28, 74}; undo = {82, 28, 48}; redo = {134, 28, 48}; info = {82, 28, 128}; piano = {214, 28, 22}; h = 52; }
     }
 };

@@ -31,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)moveX:(int)x y:(int)y;
 + (void)up;
 + (void)scroll:(int)rows;
-/// 1: the record button, 3: the settings button.
+/// 1: the record button, 4: the settings button.
 + (int)barDownX:(int)x y:(int)y;
 + (void)barMove:(int)x;
 + (void)barUp;

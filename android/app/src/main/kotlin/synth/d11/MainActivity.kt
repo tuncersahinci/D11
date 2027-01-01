@@ -30,6 +30,10 @@ class MainActivity : Activity() {
         keepScreenOn()
     }
 
+    override fun onRequestPermissionsResult(code: Int, asked: Array<String>, answers: IntArray) {
+        if (code == BluetoothPiano.ASKED && answers.isNotEmpty()) session.bluetoothAnswered(this)
+    }
+
     override fun onStop() {
         view.releaseAll()
         session.leave()

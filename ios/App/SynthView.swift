@@ -148,7 +148,7 @@ final class SynthView: UIView {
         case .bar:
             switch Synth.barDownX(Int32(bar.x(p.x)), y: Int32(bar.y(p.y))) {
             case 1: session.toggleRecording()
-            case 3: openSettings()
+            case 4: openSettings()
             default: break
             }
         }
