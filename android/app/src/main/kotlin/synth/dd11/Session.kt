@@ -1,5 +1,6 @@
 package synth.dd11
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -13,6 +14,7 @@ class Session private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences("dd11", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
     private val midi = MidiInput(context) { names = it; report() }
+    private val bluetooth: BluetoothPiano = BluetoothPiano(context, prefs, midi::drop) { report() }
     private val take = File(context.cacheDir, "take.pcm")
     private var names = emptyList<String>()
     private var screens = 0
@@ -25,11 +27,13 @@ class Session private constructor(private val context: Context) {
         if (screens++ > 0) return
         Synth.start()
         midi.start()
+        bluetooth.start()
     }
 
     fun leave() {
         if (--screens > 0) return
         if (Synth.recording()) finishTake()
+        bluetooth.stop()
         midi.stop()
         Synth.stop()
         prefs.edit().putString("state", Synth.state()).apply()
@@ -59,7 +63,13 @@ class Session private constructor(private val context: Context) {
         }
     }
 
-    fun shareLast(from: Context) {
+    fun statusTapped(on: Activity) {
+        if (last != null) shareLast(on) else bluetooth.tap(on)
+    }
+
+    fun bluetoothAnswered(on: Activity) = bluetooth.answered(on)
+
+    private fun shareLast(from: Context) {
         val uri = last ?: return
         val send = Intent(Intent.ACTION_SEND).setType("audio/mp4").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         from.startActivity(Intent.createChooser(send, null))
@@ -71,7 +81,7 @@ class Session private constructor(private val context: Context) {
         main.postDelayed({ if (message == text) { message = null; last = null; report() } }, 15_000)
     }
 
-    private fun report() = Synth.status(message ?: names.joinToString(", ").ifEmpty { "NO MIDI PIANO" }, names.isNotEmpty(), message != null)
+    private fun report() = Synth.status(message ?: bluetooth.busy ?: names.joinToString(", ").ifEmpty { "FIND PIANO" }, names.isNotEmpty(), message != null)
 
     companion object {
         private var one: Session? = null

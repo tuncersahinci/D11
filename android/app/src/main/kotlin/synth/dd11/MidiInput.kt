@@ -21,11 +21,7 @@ class MidiInput(context: Context, private val changed: (List<String>) -> Unit) {
 
     private val callback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(info: MidiDeviceInfo) = connect(info)
-        override fun onDeviceRemoved(info: MidiDeviceInfo) {
-            open.remove(info.id)?.close()
-            Synth.midiOff()
-            report()
-        }
+        override fun onDeviceRemoved(info: MidiDeviceInfo) = drop(info.id)
     }
 
     fun start() {
@@ -40,6 +36,12 @@ class MidiInput(context: Context, private val changed: (List<String>) -> Unit) {
         manager.unregisterDeviceCallback(callback)
         open.values.forEach { it.close() }
         open.clear()
+    }
+
+    fun drop(id: Int) {
+        open.remove(id)?.close()
+        Synth.midiOff()
+        report()
     }
 
     private fun connect(info: MidiDeviceInfo) {

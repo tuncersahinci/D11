@@ -1,7 +1,7 @@
 package synth.dd11
 
 import android.annotation.SuppressLint
-import android.content.Context
+import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
@@ -11,7 +11,7 @@ import android.view.WindowInsets
 import kotlin.math.min
 
 @SuppressLint("ViewConstructor")
-class SynthView(context: Context, private val session: Session, private val onPlayed: () -> Unit) : View(context) {
+class SynthView(private val screen: Activity, private val session: Session, private val onPlayed: () -> Unit) : View(screen) {
     private val panel = Picture(Synth.W, Synth.FULL_H)
     private val bar = Picture(Synth.W, Synth.BAR_ROW * Synth.BAR_ROWS)
     private val piano = Piano()
@@ -126,7 +126,7 @@ class SynthView(context: Context, private val session: Session, private val onPl
             Part.LIST -> { listY = y; listMoved = false }
             Part.BAR -> { postDelayed(hold, 600); when (Synth.barDown(bar.x(x), bar.y(y))) {
                 Synth.TAP_RECORD -> session.toggleRecording()
-                Synth.TAP_STATUS -> if (hasWindowFocus()) session.shareLast(context)      // not another one over an open one
+                Synth.TAP_STATUS -> if (hasWindowFocus()) session.statusTapped(screen)      // not another window over an open one
             } }
         }
     }
